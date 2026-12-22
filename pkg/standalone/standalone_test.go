@@ -19,10 +19,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
 
+	cli_ver "github.com/dapr/cli/pkg/version"
 	"github.com/dapr/cli/utils"
 	"github.com/dapr/kit/ptr"
 )
@@ -198,6 +200,41 @@ func TestResolveImageWithPrivateRegistry(t *testing.T) {
 			got, err := resolveImageURI(test.args)
 			assert.Equal(t, test.expectErr, err != nil)
 			assert.Equal(t, test.expect, got)
+		})
+	}
+}
+
+// TestVersionLookupUsesPulledImage checks that the latest version comes from
+// the same repository that a self-hosted install pulls.
+func TestVersionLookupUsesPulledImage(t *testing.T) {
+	tests := []struct {
+		name              string
+		imageRegistryURL  string
+		imageRegistryName string
+		lookupRegistryURL string
+	}{
+		{name: "default Docker Hub", imageRegistryName: dockerContainerRegistryName},
+		{name: "default GHCR", imageRegistryName: githubContainerRegistryName, lookupRegistryURL: ghcrURI},
+		{name: "GHCR organization", imageRegistryURL: "ghcr.io/dapr", lookupRegistryURL: "ghcr.io/dapr"},
+		{name: "Docker Hub user", imageRegistryURL: "docker.io/username", lookupRegistryURL: "docker.io/username"},
+		{name: "Docker Hub user and directory", imageRegistryURL: "docker.io/username/directory", lookupRegistryURL: "docker.io/username/directory"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			pulled, err := resolveImageURI(daprImageInfo{
+				ghcrImageName:      daprGhcrImageName,
+				dockerHubImageName: daprDockerImageName,
+				imageRegistryURL:   test.imageRegistryURL,
+				imageRegistryName:  test.imageRegistryName,
+			})
+			require.NoError(t, err)
+
+			pulledRepo, err := name.NewRepository(pulled)
+			require.NoError(t, err)
+			lookupRepo, err := name.NewRepository(cli_ver.DaprImageRef(test.lookupRegistryURL))
+			require.NoError(t, err)
+			assert.Equal(t, pulledRepo.Name(), lookupRepo.Name())
 		})
 	}
 }

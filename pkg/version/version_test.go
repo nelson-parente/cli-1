@@ -135,30 +135,55 @@ func TestGetLatestVersionBadAddress(t *testing.T) {
 
 func TestDaprImageRef(t *testing.T) {
 	tests := []struct {
-		name             string
-		imageRegistryURL string
-		expected         string
+		name               string
+		imageRegistryURL   string
+		expectedSelfHosted string
+		expectedKubernetes string
 	}{
 		{
-			name:             "custom registry",
-			imageRegistryURL: "localhost:5000",
-			expected:         "localhost:5000/dapr/dapr",
+			name:               "default Docker Hub, empty registry URL",
+			imageRegistryURL:   "",
+			expectedSelfHosted: DaprDefaultImage,
+			expectedKubernetes: DaprDefaultImage,
 		},
 		{
-			name:     "default Docker Hub",
-			expected: DaprDefaultImage,
+			name:               "registry host only",
+			imageRegistryURL:   "localhost:5000",
+			expectedSelfHosted: "localhost:5000/dapr/dapr",
+			expectedKubernetes: "localhost:5000/daprd",
 		},
 		{
-			name:             "default Docker Hub, empty registry URL",
-			imageRegistryURL: "",
-			expected:         DaprDefaultImage,
+			// The self-hosted default for GHCR is the host without the organization.
+			name:               "GHCR host",
+			imageRegistryURL:   "ghcr.io",
+			expectedSelfHosted: "ghcr.io/dapr/dapr",
+			expectedKubernetes: "ghcr.io/daprd",
+		},
+		{
+			// The Kubernetes default for GHCR includes the organization.
+			name:               "GHCR organization",
+			imageRegistryURL:   "ghcr.io/dapr",
+			expectedSelfHosted: "ghcr.io/dapr/dapr/dapr",
+			expectedKubernetes: "ghcr.io/dapr/daprd",
+		},
+		{
+			name:               "Docker Hub user",
+			imageRegistryURL:   "docker.io/username",
+			expectedSelfHosted: "docker.io/username/dapr/dapr",
+			expectedKubernetes: "docker.io/username/daprd",
+		},
+		{
+			name:               "Docker Hub user and directory",
+			imageRegistryURL:   "docker.io/username/directory",
+			expectedSelfHosted: "docker.io/username/directory/dapr/dapr",
+			expectedKubernetes: "docker.io/username/directory/daprd",
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			result := DaprImageRef(tc.imageRegistryURL)
-			assert.Equal(t, tc.expected, result)
+			assert.Equal(t, tc.expectedSelfHosted, DaprImageRef(tc.imageRegistryURL))
+			assert.Equal(t, tc.expectedKubernetes, DaprKubernetesImageRef(tc.imageRegistryURL))
 		})
 	}
 }

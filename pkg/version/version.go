@@ -73,12 +73,25 @@ func GetLatestVersion(imageRef string) (string, error) {
 	return latestVersion.String(), nil
 }
 
-// DaprImageRef returns the full image reference for the Dapr runtime image
-// based on the provided custom registry URL. If empty, it falls back to
-// the default Docker Hub image.
+// DaprImageRef returns the image reference of the Dapr runtime image that a
+// self-hosted install pulls: <imageRegistryURL>/dapr/dapr. If the custom
+// registry URL is empty, it falls back to the default Docker Hub image.
 func DaprImageRef(imageRegistryURL string) string {
 	if imageRegistryURL != "" {
 		return imageRegistryURL + "/dapr/dapr"
+	}
+	return DaprDefaultImage
+}
+
+// DaprKubernetesImageRef returns the image reference of the Dapr sidecar image
+// that a Kubernetes install pulls: <imageRegistryURL>/daprd. The Helm chart
+// pulls one image per service and never pulls the dapr image, so a private
+// registry for Kubernetes may not have it. A custom registry URL already holds
+// the organization, for example ghcr.io/dapr. If the custom registry URL is
+// empty, it falls back to the default Docker Hub image.
+func DaprKubernetesImageRef(imageRegistryURL string) string {
+	if imageRegistryURL != "" {
+		return imageRegistryURL + "/daprd"
 	}
 	return DaprDefaultImage
 }

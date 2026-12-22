@@ -178,7 +178,7 @@ func getVersion(chartName string, version string, imageRegistryURI string) (stri
 		var err error
 		switch chartName {
 		case daprChartName:
-			actualVersion, err = cli_ver.GetLatestVersion(cli_ver.DaprImageRef(imageRegistryURI))
+			actualVersion, err = cli_ver.GetLatestVersion(cli_ver.DaprKubernetesImageRef(imageRegistryURI))
 		default:
 			return "", fmt.Errorf("cannot get latest version for unknown chart: %s", chartName)
 		}
