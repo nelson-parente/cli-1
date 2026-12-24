@@ -88,7 +88,8 @@ func DaprImageRef(imageRegistryURL string) string {
 // pulls one image per service and never pulls the dapr image, so a private
 // registry for Kubernetes may not have it. A custom registry URL already holds
 // the organization, for example ghcr.io/dapr. If the custom registry URL is
-// empty, it falls back to the default Docker Hub image.
+// empty, it returns the default Docker Hub image, although the Helm chart then
+// pulls from its own default registry. Both hold the same releases.
 func DaprKubernetesImageRef(imageRegistryURL string) string {
 	if imageRegistryURL != "" {
 		return imageRegistryURL + "/daprd"

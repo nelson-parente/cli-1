@@ -193,6 +193,8 @@ dapr init --image-variant mariner
 You can install Dapr runtime by pulling docker images from a given private registry uri by using `--image-registry` flag.
 > Note: This command expects that images have been hosted like example.io/<username>/dapr/dapr:<tag>, example.io/<username>/dapr/3rdparty/redis:<tag>, example.io/<username>/dapr/3rdparty/zipkin:<tag>
 
+On Kubernetes (`dapr init -k`), the Helm chart pulls one image for each Dapr service, for example `example.io/<username>/daprd:<tag>` and `example.io/<username>/operator:<tag>`.
+
 ```bash
 # Example of pulling images from a private registry.
 dapr init --image-registry example.io/<username>
